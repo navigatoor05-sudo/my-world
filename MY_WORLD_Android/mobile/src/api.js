@@ -1,23 +1,30 @@
-import { API_BASE_URL } from './config.js';
-
+const API_URL_KEY = 'myworld_server_url';
 const TOKEN_KEY = 'myworld_session_token';
+
+export const getApiBaseUrl = () => (localStorage.getItem(API_URL_KEY) || '').trim().replace(/\/$/, '');
+export const setApiBaseUrl = (url) => localStorage.setItem(API_URL_KEY, String(url || '').trim().replace(/\/$/, ''));
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token) => token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
 
 export async function request(path, options = {}) {
-  if (API_BASE_URL.includes('YOUR-WORKER')) throw new Error('Сначала укажи адрес API в src/config.js.');
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) throw new Error('Сначала укажи IP-адрес или URL сервера в настройках.');
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  let response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, { ...options, headers });
+  } catch {
+    throw new Error('Не удалось подключиться к серверу. Проверь адрес и интернет-соединение.');
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `Ошибка сервера (${response.status})`);
   return payload;
 }
 
 export const api = {
-  register: (email, password) => request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  login: (email, password) => request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  guest: () => request('/auth/guest', { method: 'POST', body: '{}' }),
   worlds: () => request('/worlds'),
   createWorld: (data) => request('/worlds', { method: 'POST', body: JSON.stringify(data) }),
   world: (id) => request(`/worlds/${id}`),

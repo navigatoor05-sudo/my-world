@@ -42,11 +42,7 @@ npx wrangler d1 migrations apply my-world-db --remote
 npx wrangler deploy
 ```
 
-Wrangler prints the Worker HTTPS URL. Open `mobile/src/config.js` and set:
-
-```js
-export const API_BASE_URL = 'https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev';
-```
+Wrangler prints the Worker HTTPS URL. Copy it. After installing the APK, open **Settings → IP address or server URL**, paste the Worker URL, and tap **Save and connect**. The app creates an anonymous installation session automatically; there is no registration screen.
 
 Then follow `ANDROID_BUILD.md` to build the APK.
 
@@ -61,3 +57,7 @@ Open `https://YOUR-WORKER.../health` in a browser. Expected response:
 ## Scheduled simulation
 
 The Worker has a Cron Trigger every 15 minutes. It advances basic character needs and world game minutes. This is an initial tick only; autonomous character planning, AI-driven activities, delayed responses, and event scheduling are not fully implemented yet.
+
+## Anonymous session note
+
+The app creates a private anonymous user record on the server and stores its session token on the device. There is no email/password registration or recovery. Clearing app data or reinstalling the app removes the local token, so the old anonymous worlds may no longer be accessible from that installation. Keep the app data intact until export/backup is implemented.

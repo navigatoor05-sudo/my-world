@@ -58,7 +58,18 @@ async function route(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, '') || '/';
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
-  if (path === '/health' && request.method === 'GET') return json({ ok: true, service: 'my-world-api', version: '0.1.0' });
+  if (path === '/health' && request.method === 'GET') return json({ ok: true, service: 'my-world-api', version: '0.2.0' });
+
+  // Anonymous installation session: no email, password, or registration screen.
+  if (path === '/auth/guest' && request.method === 'POST') {
+    const id = uid();
+    const email = `guest-${id}@local.myworld.invalid`;
+    const randomPassword = b64(crypto.getRandomValues(new Uint8Array(32)));
+    const { hash, salt } = await passwordHash(randomPassword);
+    await env.DB.prepare('INSERT INTO users (id,email,password_hash,password_salt) VALUES (?,?,?,?)')
+      .bind(id, email, hash, salt).run();
+    return json({ token: await signToken(id, env), user: { id, guest: true } }, 201);
+  }
 
   if (path === '/auth/register' && request.method === 'POST') {
     const data = await body(request);

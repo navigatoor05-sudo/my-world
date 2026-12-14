@@ -1,12 +1,12 @@
-import { api, getToken, setToken } from './api.js';
+import { api, getApiBaseUrl, setApiBaseUrl, getToken, setToken } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { worldId: null, world: null, worlds: [] };
-const views = ['authView', 'worldsView', 'worldView', 'settingsView'];
+const views = ['worldsView', 'worldView', 'settingsView'];
 
 function showView(id) {
   views.forEach((view) => $(view).classList.toggle('hidden', view !== id));
-  $('bottomNav').classList.toggle('hidden', id === 'authView' || id === 'worldView');
+  $('bottomNav').classList.toggle('hidden', id === 'worldView');
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.nav === (id === 'settingsView' ? 'settings' : 'worlds')));
 }
 function toast(message) {
@@ -24,6 +24,18 @@ function escapeHtml(value = '') {
 function dateLabel(iso) {
   if (!iso) return 'Недавно';
   return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
+
+async function ensureSession() {
+  if (getToken()) {
+    try { await api.worlds(); return; }
+    catch (error) {
+      if (!/авторизац|401/i.test(error.message)) throw error;
+      setToken(null);
+    }
+  }
+  const result = await api.guest();
+  setToken(result.token);
 }
 
 async function loadWorlds() {
@@ -51,6 +63,13 @@ async function openWorld(id) {
   renderEvents(data.events || []);
   renderCharacters(data.characters || []);
   renderEvents(data.events || [], 'historyList');
+  if (data.aiConfig) {
+    $('aiBaseUrl').value = data.aiConfig.base_url || '';
+    $('aiModel').value = data.aiConfig.model || '';
+    $('aiPrompt').value = data.aiConfig.system_prompt || '';
+  } else {
+    $('aiBaseUrl').value = ''; $('aiModel').value = ''; $('aiPrompt').value = '';
+  }
   showTab('overview');
   showView('worldView');
 }
@@ -66,21 +85,6 @@ function showTab(tab) {
   ['overview', 'characters', 'history', 'settings'].forEach((name) => $(`tab${name[0].toUpperCase()}${name.slice(1)}`).classList.toggle('hidden', name !== tab));
 }
 
-async function authenticate(kind) {
-  const email = $('emailInput').value.trim();
-  const password = $('passwordInput').value;
-  if (!email || password.length < 10) return status('authStatus', 'Укажи email и пароль не короче 10 символов.', true);
-  status('authStatus', 'Подключаемся…');
-  try {
-    const result = kind === 'register' ? await api.register(email, password) : await api.login(email, password);
-    setToken(result.token);
-    await loadWorlds();
-    showView('worldsView');
-  } catch (error) { status('authStatus', error.message, true); }
-}
-
-$('loginButton').addEventListener('click', () => authenticate('login'));
-$('registerButton').addEventListener('click', () => authenticate('register'));
 $('newWorldButton').addEventListener('click', async () => {
   const name = prompt('Название нового мира:');
   if (!name?.trim()) return;
@@ -89,7 +93,7 @@ $('newWorldButton').addEventListener('click', async () => {
   try { const result = await api.createWorld({ name: name.trim(), description, genre }); await loadWorlds(); await openWorld(result.world.id); }
   catch (error) { toast(error.message); }
 });
-$('backToWorlds').addEventListener('click', () => { showView('worldsView'); });
+$('backToWorlds').addEventListener('click', () => showView('worldsView'));
 $('newCharacterButton').addEventListener('click', async () => {
   const name = prompt('Имя персонажа:');
   if (!name?.trim()) return;
@@ -113,15 +117,47 @@ $('saveAiButton').addEventListener('click', async () => {
   try { await api.saveAi(state.worldId, data); $('aiKey').value = ''; status('aiStatus', 'Настройки сохранены. Ключ зашифрован на сервере.'); }
   catch (error) { status('aiStatus', error.message, true); }
 });
-$('settingsButton').addEventListener('click', () => showView(getToken() ? 'settingsView' : 'authView'));
+
+$('settingsButton').addEventListener('click', () => {
+  $('serverUrlInput').value = getApiBaseUrl();
+  showView('settingsView');
+});
 $('settingsBack').addEventListener('click', () => showView('worldsView'));
-$('logoutButton').addEventListener('click', () => { setToken(null); state.worldId = null; showView('authView'); });
+$('connectServerButton').addEventListener('click', async () => {
+  const url = $('serverUrlInput').value.trim().replace(/\/$/, '');
+  if (!/^https?:\/\//i.test(url)) return status('serverStatus', 'Введи полный адрес, начинающийся с http:// или https://', true);
+  const previousUrl = getApiBaseUrl();
+  setApiBaseUrl(url);
+  if (previousUrl !== url) setToken(null);
+  $('connectServerButton').disabled = true;
+  status('serverStatus', 'Проверяем сервер и создаём анонимную сессию…');
+  try {
+    await ensureSession();
+    await loadWorlds();
+    status('serverStatus', 'Подключение успешно. Аккаунт создавать не нужно.');
+    showView('worldsView');
+  } catch (error) {
+    status('serverStatus', error.message, true);
+  } finally { $('connectServerButton').disabled = false; }
+});
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav === 'settings' ? 'settingsView' : 'worldsView')));
+document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.nav === 'settings') { $('serverUrlInput').value = getApiBaseUrl(); showView('settingsView'); }
+  else showView('worldsView');
+}));
 $('themeSelect').addEventListener('change', (e) => { document.documentElement.dataset.theme = e.target.value; localStorage.setItem('myworld_theme', e.target.value); });
 
 const savedTheme = localStorage.getItem('myworld_theme');
 if (savedTheme) { document.documentElement.dataset.theme = savedTheme; $('themeSelect').value = savedTheme; }
-if (getToken()) {
-  loadWorlds().then(() => showView('worldsView')).catch(() => { setToken(null); showView('authView'); });
-} else showView('authView');
+$('serverUrlInput').value = getApiBaseUrl();
+showView('worldsView');
+if (getApiBaseUrl()) {
+  ensureSession().then(loadWorlds).catch((error) => {
+    status('serverStatus', error.message, true);
+    $('serverUrlInput').value = getApiBaseUrl();
+    showView('settingsView');
+  });
+} else {
+  $('emptyWorlds').classList.remove('hidden');
+  $('emptyWorlds').querySelector('p').textContent = 'Сначала укажи адрес сервера в настройках, затем создай первый мир.';
+}
