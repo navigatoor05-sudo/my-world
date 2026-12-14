@@ -1,26 +1,55 @@
-name: Android CI
+
+name: Build Android APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+    paths:
+      - "MY_WORLD_Android/**"
+      - ".github/workflows/android.yml"
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
-    - name: set up JDK 11
-      uses: actions/setup-java@v4
-      with:
-        java-version: '11'
-        distribution: 'temurin'
-        cache: gradle
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
-    - name: Build with Gradle
-      run: ./gradlew build
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        working-directory: MY_WORLD_Android/mobile
+        run: npm install
+
+      - name: Build application
+        working-directory: MY_WORLD_Android/mobile
+        run: npm run build
+
+      - name: Create Android project
+        working-directory: MY_WORLD_Android/mobile
+        run: npx cap add android
+
+      - name: Build APK
+        working-directory: MY_WORLD_Android/mobile
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-WORLD-APK
+          path: MY_WORLD_Android/mobile/android/app/build/outputs/apk/debug/app-debug.apk
