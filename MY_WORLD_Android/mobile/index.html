@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#171521" />
+  <title>MY WORLD</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">MW</div>
+      <div class="brand-copy"><strong>MY WORLD</strong><span>life simulator</span></div>
+      <button id="settingsButton" class="icon-button" aria-label="Настройки">⚙</button>
+    </header>
+    <main id="main" class="main-content">
+      <section id="authView" class="view auth-view">
+        <div class="eyebrow">YOUR UNIVERSE</div>
+        <h1>Создай мир,<br><em>который живёт.</em></h1>
+        <p class="muted">Создавай персонажей, устанавливай правила и наблюдай за собственной историей.</p>
+        <div class="panel auth-panel">
+          <label>Email<input id="emailInput" type="email" autocomplete="email" placeholder="name@example.com"></label>
+          <label>Пароль<input id="passwordInput" type="password" autocomplete="current-password" placeholder="Не менее 10 символов"></label>
+          <div class="button-row"><button id="loginButton" class="button secondary">Войти</button><button id="registerButton" class="button primary">Создать аккаунт</button></div>
+          <p id="authStatus" class="status-line" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="worldsView" class="view hidden">
+        <div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h1>Мои миры</h1></div><button id="newWorldButton" class="button primary small">＋ Новый</button></div>
+        <div id="worldList" class="world-list"></div>
+        <div id="emptyWorlds" class="empty-state"><div class="empty-orb">✧</div><h2>Пока здесь тихо</h2><p>Создай первый мир — его история начнётся с тебя.</p></div>
+      </section>
+
+      <section id="worldView" class="view hidden">
+        <button id="backToWorlds" class="back-button">← Все миры</button>
+        <div class="world-hero"><div class="eyebrow" id="worldGenre">WORLD</div><h1 id="worldTitle">Название мира</h1><p id="worldDescription" class="muted"></p><div class="world-date" id="worldDate">Год 1 · День 1</div></div>
+        <div class="tab-strip"><button class="tab active" data-tab="overview">Обзор</button><button class="tab" data-tab="characters">Персонажи</button><button class="tab" data-tab="history">История</button><button class="tab" data-tab="settings">ИИ</button></div>
+        <div id="tabOverview" class="tab-panel">
+          <div class="section-heading compact"><h2>События мира</h2></div>
+          <div id="eventList" class="event-list"></div>
+          <div class="panel god-panel"><div class="eyebrow">ВМЕШАТЕЛЬСТВО БОГА</div><textarea id="eventInput" rows="3" placeholder="Опиши событие, которое должно произойти..."></textarea><button id="sendEventButton" class="button primary full">Отправить событие</button><p id="eventStatus" class="status-line"></p></div>
+        </div>
+        <div id="tabCharacters" class="tab-panel hidden"><div class="section-heading compact"><h2>Жители мира</h2><button id="newCharacterButton" class="button primary small">＋ Персонаж</button></div><div id="characterList" class="character-list"></div></div>
+        <div id="tabHistory" class="tab-panel hidden"><h2>Журнал событий</h2><div id="historyList" class="event-list"></div></div>
+        <div id="tabSettings" class="tab-panel hidden"><h2>Настройки ИИ</h2><div class="panel form-panel"><label>Совместимый API Base URL<input id="aiBaseUrl" placeholder="https://api.example.com/v1"></label><label>Название модели<input id="aiModel" placeholder="model-name"></label><label>API-ключ<input id="aiKey" type="password" placeholder="Вставь ключ; он будет зашифрован на сервере"></label><label>Системный промпт<textarea id="aiPrompt" rows="7" placeholder="Опиши, как ИИ должен вести мир и персонажей..."></textarea></label><button id="saveAiButton" class="button primary full">Сохранить настройки ИИ</button><p id="aiStatus" class="status-line"></p></div></div>
+      </section>
+
+      <section id="settingsView" class="view hidden"><button id="settingsBack" class="back-button">← Назад</button><div class="eyebrow">PREFERENCES</div><h1>Настройки</h1><div class="panel form-panel"><label>Внешний вид<select id="themeSelect"><option value="violet">Violet</option><option value="graphite">Graphite</option><option value="light">Light</option><option value="forest">Forest</option></select></label><p class="muted small-copy">Тема применяется локально на устройстве. Игровые данные хранятся на сервере.</p><button id="logoutButton" class="button danger full">Выйти из аккаунта</button></div></section>
+    </main>
+    <nav id="bottomNav" class="bottom-nav hidden"><button class="nav-item active" data-nav="worlds">◈<span>Миры</span></button><button class="nav-item" data-nav="settings">⚙<span>Настройки</span></button></nav>
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>

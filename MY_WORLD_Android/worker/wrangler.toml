@@ -1,0 +1,20 @@
+name = "my-world-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+APP_ORIGIN = "capacitor://localhost"
+JWT_TTL_SECONDS = "2592000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "my-world-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PORTRAITS"
+bucket_name = "my-world-portraits"
+
+[triggers]
+crons = ["*/15 * * * *"]
